@@ -1,0 +1,20 @@
+# Переменные
+export REMOTE_USER="s408116"
+export SSHPASS=IYoL\)4551
+export REMOTE_HOST="helios.se.ifmo.ru"
+export SSH_PORT=2222
+export LOCAL_DIST="client/dist"
+export DEST_DIR="/home/studs/s408116/public_html"
+export SERVER_WAR="/Users/macbook/ITMO/IS/IS-1/server/build/libs/server-0.1.0.war"
+export WILDFLY_DIR="/Users/macbook/ITMO/WEB/servers/wildfly-37.0.0.Final"
+
+sshpass -p $SSHPASS ssh $REMOTE_USER@$REMOTE_HOST -p $SSH_PORT
+sshpass -p $SSHPASS ssh -L 25001:localhost:25001 $REMOTE_USER@$REMOTE_HOST -p $SSH_PORT
+sshpass -p $SSHPASS ssh -L 25003:localhost:25003 $REMOTE_USER@$REMOTE_HOST -p $SSH_PORT
+
+# Дикая муха
+sshpass -p "$SSHPASS" rsync -av --progress -e "ssh -p $SSH_PORT" "$WILDFLY_DIR/" "$REMOTE_USER@$REMOTE_HOST:/home/studs/s408116/wildfly/wildfly-37"
+node_modules
+# Статика
+sshpass -p "$SSHPASS" rsync -av --progress -e "ssh -p $SSH_PORT" "$LOCAL_DIST/" "$REMOTE_USER@$REMOTE_HOST:$DEST_DIR/"
+sshpass -p "$SSHPASS" rsync -av --progress -e "ssh -p $SSH_PORT" "client/node_modules" "$REMOTE_USER@$REMOTE_HOST:/home/studs/s408116"

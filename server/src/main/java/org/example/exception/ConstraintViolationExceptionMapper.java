@@ -1,4 +1,4 @@
-package org.example.rest;
+package org.example.exception;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;

@@ -1,4 +1,4 @@
-package org.example.rest;
+package org.example.sse;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.sse.SseEventSink;

@@ -1,4 +1,4 @@
-package org.example.rest;
+package org.example.resource;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
@@ -13,6 +13,7 @@ import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 import jakarta.ws.rs.core.Context;
 import org.example.service.OrganizationService;
+import org.example.rest.sse.EventBroadcaster;
 
 import java.util.List;
 
@@ -25,7 +26,7 @@ public class OrganizationResource {
     Sse sse;
 
     @POST
-    public Response create(@jakarta.validation.Valid Organization o) {
+    public Response create(@Valid Organization o) {
         OrganizationService service = CDI.current().select(OrganizationService.class).get();
         Organization r = service.create(o);
         try {

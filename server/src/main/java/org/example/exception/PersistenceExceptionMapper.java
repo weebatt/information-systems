@@ -1,4 +1,4 @@
-package org.example.rest;
+package org.example.exception;
 
 import jakarta.persistence.PersistenceException;
 import jakarta.ws.rs.core.MediaType;

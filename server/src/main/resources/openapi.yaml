@@ -1,0 +1,209 @@
+openapi: 3.0.3
+info:
+  title: IS-1 Organizations API
+  version: 0.1.0
+servers:
+  - url: /
+paths:
+  /organizations:
+    get:
+      summary: List organizations
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Organization' }
+    post:
+      summary: Create organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Organization' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Organization' }
+    put:
+      summary: Update organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Organization' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Organization' }
+        '404': { description: Not Found }
+  /organizations/{id}:
+    get:
+      summary: Get by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Organization' }
+        '404': { description: Not Found }
+    delete:
+      summary: Delete by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '204': { description: No Content }
+  /organizations/countPostalLessThan:
+    get:
+      summary: Count postal zip less than
+      parameters:
+        - name: zip
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: integer }
+        '400': { description: Bad Request }
+  /organizations/findFullNameContains:
+    get:
+      summary: Find by full name substring
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Organization' }
+  /organizations/ratings/unique:
+    get:
+      summary: Unique ratings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: number }
+  /organizations/avgEmployeesTop10:
+    get:
+      summary: Average employees of top 10 by turnover
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: number
+                nullable: true
+  /organizations/swapAddressesTop2:
+    post:
+      summary: Swap addresses of top-2 organizations
+      responses:
+        '204': { description: No Content }
+  /organizations/swapAddressesTop2With:
+    post:
+      summary: Set addresses for top-2 organizations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [addr1, addr2]
+              properties:
+                addr1: { $ref: '#/components/schemas/Address' }
+                addr2: { $ref: '#/components/schemas/Address' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updatedIds:
+                    type: array
+                    items: { type: integer, format: int64 }
+  /organizations/events:
+    get:
+      summary: Server-Sent Events stream
+      responses:
+        '200':
+          description: Event stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+  /openapi:
+    get:
+      summary: Return OpenAPI YAML
+      responses:
+        '200':
+          description: OK
+          content:
+            application/openapi+yaml:
+              schema: { type: string }
+
+components:
+  schemas:
+    Organization:
+      type: object
+      required: [name, coordinates, officialAddress, annualTurnover, employeesCount, postalAddress]
+      properties:
+        id: { type: integer, format: int64, readOnly: true }
+        name: { type: string }
+        coordinates: { $ref: '#/components/schemas/Coordinates' }
+        creationDate: { type: string, format: date-time, readOnly: true }
+        officialAddress: { $ref: '#/components/schemas/Address' }
+        annualTurnover: { type: integer, format: int64, minimum: 1 }
+        employeesCount: { type: integer, format: int64, minimum: 1 }
+        rating: { type: number, nullable: true, minimum: 0 }
+        fullName: { type: string, nullable: true, maxLength: 1040 }
+        type:
+          type: string
+          nullable: true
+          enum: [COMMERCIAL, PUBLIC, GOVERNMENT, TRUST]
+        postalAddress: { $ref: '#/components/schemas/Address' }
+    Address:
+      type: object
+      required: [zipCode]
+      properties:
+        street: { type: string, nullable: true }
+        zipCode: { type: string, maxLength: 30 }
+    Coordinates:
+      type: object
+      required: [x, y]
+      properties:
+        x: { type: integer }
+        y: { type: number }
+

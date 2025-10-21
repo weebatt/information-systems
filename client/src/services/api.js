@@ -1,6 +1,7 @@
 import axios from 'axios'
 
-const BASE = import.meta.env.VITE_API_BASE || 'http://localhost:25001/server-0.1.0'
+const runtimeBase = typeof window !== 'undefined' && window.API_BASE
+const BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || runtimeBase || (import.meta.env && import.meta.env.DEV ? '' : '/~s408116/api')
 
 const api = axios.create({ baseURL: BASE })
 

@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Org A",
+    "fullName": "Organization A",
+    "employeesCount": 10,
+    "annualTurnover": 1000,
+    "rating": 5.0,
+    "type": "COMMERCIAL",
+    "coordinates": { "x": 1, "y": 1.5 },
+    "officialAddress": { "street": "Main", "zipCode": "12345" },
+    "postalAddress": { "street": "Main", "zipCode": "12345" }
+  }
+]

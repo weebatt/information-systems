@@ -1,12 +1,16 @@
 package org.example.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-@Embeddable
+@Entity
+@Table(name = "addresses")
 public class Address {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
     private String street;
 
     @NotNull
@@ -21,6 +25,7 @@ public class Address {
         this.zipCode = zipCode;
     }
 
+    public Long getId() { return id; }
     public String getStreet() { return street; }
     public void setStreet(String street) { this.street = street; }
     public String getZipCode() { return zipCode; }

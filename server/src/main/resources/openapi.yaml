@@ -50,6 +50,57 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Organization' }
         '404': { description: Not Found }
+  /organizations/import:
+    post:
+      summary: Import organizations from JSON file
+      description: Upload a JSON file (array of Organization objects). Entire import is transactional.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: Import accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportJob' }
+        '400': { description: Bad Request }
+        '401': { description: Unauthorized }
+  /organizations/imports:
+    get:
+      summary: List import jobs (own or all for admin)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ImportJob' }
+        '401': { description: Unauthorized }
+  /organizations/imports/{id}:
+    get:
+      summary: Get import job by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportJob' }
+        '401': { description: Unauthorized }
+        '403': { description: Forbidden }
+        '404': { description: Not Found }
   /organizations/{id}:
     get:
       summary: Get by id
@@ -176,6 +227,16 @@ paths:
 
 components:
   schemas:
+    ImportJob:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        status: { type: string, enum: [PENDING, SUCCESS, FAILED] }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time, nullable: true }
+        itemsAdded: { type: integer, nullable: true }
+        errorMessage: { type: string, nullable: true }
     Organization:
       type: object
       required: [name, coordinates, officialAddress, annualTurnover, employeesCount, postalAddress]
@@ -206,4 +267,3 @@ components:
       properties:
         x: { type: integer }
         y: { type: number }
-

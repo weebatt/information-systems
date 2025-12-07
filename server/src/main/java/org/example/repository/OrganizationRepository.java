@@ -1,4 +1,4 @@
-package org.example.persistence;
+package org.example.repository;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -28,7 +28,6 @@ public class OrganizationRepository {
     }
 
     public Organization find(Long id) {
-        // avoid returning a stale cached entity
         em.clear();
         return em.find(Organization.class, id);
     }
@@ -52,6 +51,21 @@ public class OrganizationRepository {
                 .setFirstResult(offset)
                 .setMaxResults(limit)
                 .getResultList();
+    }
+
+    public boolean existsByName(String name) {
+        Long cnt = em.createQuery("select count(o) from Organization o where o.name = :n", Long.class)
+                .setParameter("n", name)
+                .getSingleResult();
+        return cnt != null && cnt > 0L;
+    }
+
+    public boolean existsByNameExceptId(String name, Long id) {
+        Long cnt = em.createQuery("select count(o) from Organization o where o.name = :n and o.id <> :i", Long.class)
+                .setParameter("n", name)
+                .setParameter("i", id)
+                .getSingleResult();
+        return cnt != null && cnt > 0L;
     }
 
     public int countPostalZipLessThan(String zip) {

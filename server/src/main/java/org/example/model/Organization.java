@@ -17,7 +17,8 @@ public class Organization {
     private String name;
 
     @NotNull
-    @Embedded
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE}, optional = false)
+    @JoinColumn(name = "coordinates_id", nullable = false)
     private Coordinates coordinates;
 
     @NotNull
@@ -25,11 +26,8 @@ public class Organization {
     private Date creationDate;
 
     @NotNull
-    @Embedded
-    @AttributeOverrides({
-        @AttributeOverride(name = "street", column = @Column(name = "official_street")),
-        @AttributeOverride(name = "zipCode", column = @Column(name = "official_zip_code", length = 30, nullable = false))
-    })
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE}, optional = false)
+    @JoinColumn(name = "official_address_id", nullable = false)
     private Address officialAddress;
 
     @Min(1)
@@ -51,11 +49,8 @@ public class Organization {
     private OrganizationType type;
 
     @NotNull
-    @Embedded
-    @AttributeOverrides({
-        @AttributeOverride(name = "street", column = @Column(name = "postal_street")),
-        @AttributeOverride(name = "zipCode", column = @Column(name = "postal_zip_code", length = 30, nullable = false))
-    })
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.MERGE}, optional = false)
+    @JoinColumn(name = "postal_address_id", nullable = false)
     private Address postalAddress;
 
     public Organization() {

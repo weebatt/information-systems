@@ -1,4 +1,4 @@
-package org.example.persistence;
+package org.example.repository;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.Initialized;
@@ -25,25 +25,10 @@ public class DbInitializer {
     }
 
     public void initIfNeeded() {
-        String url = System.getenv("DB_JDBC_URL");
-        String user = System.getenv("DB_USER");
-        String pass = System.getenv("DB_PASS");
-
-        if (url == null || url.isEmpty() || user == null || pass == null) {
-            Map<String, String> props = readPersistenceProps();
-            if (url == null || url.isEmpty()) url = props.get("url");
-            if (user == null || user.isEmpty()) user = props.get("user");
-            if (pass == null || pass.isEmpty()) pass = props.get("password");
-        }
-
-        if (url == null || user == null || pass == null) {
-            String host = System.getenv().getOrDefault("DB_HOST", "localhost");
-            String port = System.getenv().getOrDefault("DB_PORT", "5432");
-            String db = System.getenv().getOrDefault("DB_NAME", "studs");
-            url = String.format("jdbc:postgresql://%s:%s/%s", host, port, db);
-            user = user != null ? user : System.getenv().getOrDefault("DB_USER", "studs");
-            pass = pass != null ? pass : System.getenv().getOrDefault("DB_PASS", "studs");
-        }
+        Map<String, String> props = readPersistenceProps();
+        String url = props.get("url");
+        String user = props.get("user");
+        String pass = props.get("password");
 
         Connection conn = null;
         int attempts = 0;
@@ -85,7 +70,7 @@ public class DbInitializer {
                         }
                     }
                 }
-                if (stmt.length() > 0) {
+                if (!stmt.isEmpty()) {
                     try (Statement st = c.createStatement()) { st.execute(stmt.toString()); }
                 }
                 System.out.println("DB init: executed init.sql");

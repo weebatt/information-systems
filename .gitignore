@@ -1,1 +1,3 @@
 .idea
+/script/deploy_commands.txt
+/client/dist/

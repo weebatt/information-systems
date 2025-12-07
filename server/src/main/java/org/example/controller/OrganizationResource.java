@@ -1,4 +1,4 @@
-package org.example.resource;
+package org.example.controller;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
@@ -12,10 +12,19 @@ import org.example.model.Address;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
 import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.SecurityContext;
 import org.example.service.OrganizationService;
-import org.example.rest.sse.EventBroadcaster;
+import org.example.sse.EventBroadcaster;
+import org.example.model.ImportJob;
+import org.example.repository.ImportRepository;
+import org.example.service.ImportService;
+import org.jboss.resteasy.plugins.providers.multipart.InputPart;
+import org.jboss.resteasy.plugins.providers.multipart.MultipartFormDataInput;
 
+import java.io.InputStream;
+import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 @Path("/organizations")
 @ApplicationScoped
@@ -50,12 +59,7 @@ public class OrganizationResource {
     @PUT
     public Response update(@Valid Organization o) {
         OrganizationService service = CDI.current().select(OrganizationService.class).get();
-        Organization r;
-        try {
-            r = service.updateExisting(o);
-        } catch (WebApplicationException ex) {
-            return Response.status(Response.Status.NOT_FOUND).build();
-        }
+        Organization r = service.updateExisting(o);
         try {
             EventBroadcaster broadcaster = CDI.current().select(EventBroadcaster.class).get();
             if (broadcaster != null) {
@@ -157,5 +161,33 @@ public class OrganizationResource {
             EventBroadcaster broadcaster = CDI.current().select(EventBroadcaster.class).get();
             broadcaster.register(sink);
         } catch (Exception ignored) {}
+    }
+
+    // --- Import endpoints colocated to ensure availability in all deployments ---
+    private String currentUserOr401(SecurityContext sc) {
+        Principal p = sc != null ? sc.getUserPrincipal() : null;
+        if (p == null) throw new WebApplicationException(Response.status(Response.Status.UNAUTHORIZED).build());
+        return p.getName();
+    }
+    private boolean isAdmin(SecurityContext sc) { return sc != null && sc.isUserInRole("ADMIN"); }
+
+    @POST
+    @Path("/import")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response importJsonBody(java.io.InputStream jsonStream, @Context SecurityContext securityContext) {
+        String user = currentUserOr401(securityContext);
+        if (jsonStream == null) throw new WebApplicationException("body is required", 400);
+        ImportService svc = CDI.current().select(ImportService.class).get();
+        ImportJob job = svc.importOrganizations(jsonStream, user);
+        return Response.status(Response.Status.ACCEPTED).entity(job).build();
+    }
+
+    @GET
+    @Path("/imports")
+    public List<ImportJob> history(@Context SecurityContext securityContext) {
+        String user = currentUserOr401(securityContext);
+        ImportRepository repo = CDI.current().select(ImportRepository.class).get();
+        if (isAdmin(securityContext)) return repo.listAll();
+        return repo.listByUser(user);
     }
 }

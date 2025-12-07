@@ -1,0 +1,90 @@
+{
+  "info": {
+    "name": "IS API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "As Admin",
+      "auth": { "type": "basic", "basic": [
+        { "key": "username", "value": "{{adminUser}}", "type": "string" },
+        { "key": "password", "value": "{{adminPass}}", "type": "string" }
+      ]},
+      "item": [
+        { "name": "Me (role)", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('role is ADMIN', function(){ var j = pm.response.json(); pm.expect(j.role).to.eql('ADMIN'); });"
+        ]}} ] },
+
+        { "name": "Organizations list (count before)", "request": { "method": "GET", "url": "{{baseUrl}}/organizations?size=200" }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.environment.set('orgCountBefore', pm.response.json().length);",
+          "pm.test('listed', function(){ pm.expect(pm.response.code).to.be.oneOf([200]); });"
+        ]}} ] },
+
+        { "name": "Import success (JSON body)", "request": { "method": "POST", "header": [ {"key":"Content-Type","value":"application/json"} ], "url": "{{baseUrl}}/organizations/import", "body": { "mode": "raw", "raw": "[\n  {\n    \"name\": \"Bulk OK 1\",\n    \"fullName\": \"Bulk Org 1\",\n    \"employeesCount\": 10,\n    \"annualTurnover\": 1000,\n    \"rating\": 5.0,\n    \"type\": \"COMMERCIAL\",\n    \"coordinates\": { \"x\": 1, \"y\": 1.5 },\n    \"officialAddress\": { \"street\": \"Main 1\", \"zipCode\": \"12345\" },\n    \"postalAddress\": { \"street\": \"Main 1\", \"zipCode\": \"12345\" }\n  },\n  {\n    \"name\": \"Bulk OK 2\",\n    \"fullName\": \"Bulk Org 2\",\n    \"employeesCount\": 5,\n    \"annualTurnover\": 500,\n    \"rating\": 4.1,\n    \"type\": \"COMMERCIAL\",\n    \"coordinates\": { \"x\": 2, \"y\": 2.5 },\n    \"officialAddress\": { \"street\": \"Main 2\", \"zipCode\": \"22345\" },\n    \"postalAddress\": { \"street\": \"Main 2\", \"zipCode\": \"22345\" }\n  }\n]" } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('accepted 202', function(){ pm.expect(pm.response.code).to.eql(202); });"
+        ]}} ] },
+
+        { "name": "Import fail (JSON body)", "request": { "method": "POST", "header": [ {"key":"Content-Type","value":"application/json"} ], "url": "{{baseUrl}}/organizations/import", "body": { "mode": "raw", "raw": "[\n  {\n    \"name\": \"Bulk OK 1\",\n    \"fullName\": \"Bulk Org 1\",\n    \"employeesCount\": 10,\n    \"annualTurnover\": 1000,\n    \"rating\": 5.0,\n    \"type\": \"COMMERCIAL\",\n    \"coordinates\": { \"x\": 1, \"y\": 1.5 },\n    \"officialAddress\": { \"street\": \"Main 1\", \"zipCode\": \"12345\" },\n    \"postalAddress\": { \"street\": \"Main 1\", \"zipCode\": \"12345\" }\n  },\n  {\n    \"name\": \"Bulk Bad\",\n    \"fullName\": \"Bulk Org Bad\",\n    \"employeesCount\": 5,\n    \"annualTurnover\": 500,\n    \"rating\": 4.1,\n    \"type\": \"COMMERCIAL\",\n    \"coordinates\": { \"x\": 2, \"y\": -26 },\n    \"officialAddress\": { \"street\": \"Main 2\", \"zipCode\": \"1234567890123456789012345678901\" },\n    \"postalAddress\": { \"street\": \"Main 2\", \"zipCode\": \"1234567890123456789012345678901\" }\n  }\n]" } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('fail 400', function(){ pm.expect(pm.response.code).to.eql(400); });",
+          "var j = pm.response.json(); pm.expect(j.error).to.include('Validation'); pm.expect(j.errors).to.be.an('object');"
+        ]}} ] },
+
+        { "name": "Organizations list (count after fail)", "request": { "method": "GET", "url": "{{baseUrl}}/organizations?size=200" }, "event": [ {"listen":"test","script":{"exec":[
+          "var before = parseInt(pm.environment.get('orgCountBefore')||'0',10);",
+          "var after = pm.response.json().length;",
+          "pm.test('rollback ok (no new rows)', function(){ pm.expect(after).to.eql(before); });"
+        ]}} ] },
+
+        { "name": "Import fail (invalid JSON)", "request": { "method": "POST", "header": [ {"key":"Content-Type","value":"application/json"} ], "url": "{{baseUrl}}/organizations/import", "body": { "mode": "raw", "raw": "[ { invalid json..." } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('400 invalid json', function(){ pm.expect(pm.response.code).to.eql(400); });",
+          "var j = pm.response.json(); pm.expect(j.error).to.include('Invalid JSON');"
+        ]}} ] },
+
+        { "name": "History (admin sees all)", "request": { "method": "GET", "url": "{{baseUrl}}/organizations/imports" }, "event": [ {"listen":"test","script":{"exec":[
+          "var arr = pm.response.json(); pm.test('ok', function(){ pm.expect(pm.response.code).to.eql(200); pm.expect(Array.isArray(arr)).to.be.true; });"
+        ]}} ] },
+
+        { "name": "Create org (201)", "request": { "method": "POST", "header": [ {"key":"Content-Type","value":"application/json"} ], "url": "{{baseUrl}}/organizations", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Org A\",\n  \"fullName\": \"Organization A\",\n  \"employeesCount\": 10,\n  \"annualTurnover\": 1000,\n  \"rating\": 5.0,\n  \"type\": \"COMMERCIAL\",\n  \"coordinates\": { \"x\": 1, \"y\": 1.5 },\n  \"officialAddress\": { \"street\": \"Main\", \"zipCode\": \"12345\" },\n  \"postalAddress\": { \"street\": \"Main\", \"zipCode\": \"12345\" }\n}" } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('201', function(){ pm.expect(pm.response.code).to.eql(201); });",
+          "pm.environment.set('dupName', pm.response.json().name);"
+        ]}} ] },
+
+        { "name": "Create org duplicate (400)", "request": { "method": "POST", "header": [ {"key":"Content-Type","value":"application/json"} ], "url": "{{baseUrl}}/organizations", "body": { "mode": "raw", "raw": "{\n  \"name\": \"{{dupName}}\",\n  \"fullName\": \"Organization B\",\n  \"employeesCount\": 10,\n  \"annualTurnover\": 1000,\n  \"type\": \"COMMERCIAL\",\n  \"coordinates\": { \"x\": 1, \"y\": 1.5 },\n  \"officialAddress\": { \"street\": \"Main\", \"zipCode\": \"12345\" },\n  \"postalAddress\": { \"street\": \"Main\", \"zipCode\": \"12345\" }\n}" } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('400 duplicate', function(){ pm.expect(pm.response.code).to.eql(400); });",
+          "var j = pm.response.json(); pm.expect(j.name).to.eql('must be unique');"
+        ]}} ] },
+
+        { "name": "Create org validation fail (400)", "request": { "method": "POST", "header": [ {"key":"Content-Type","value":"application/json"} ], "url": "{{baseUrl}}/organizations", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Org C\",\n  \"employeesCount\": 0,\n  \"annualTurnover\": 0,\n  \"coordinates\": { \"x\": 1, \"y\": -26 },\n  \"officialAddress\": { \"street\": \"\", \"zipCode\": \"\" },\n  \"postalAddress\": { \"street\": \"\", \"zipCode\": \"\" }\n}" } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('400', function(){ pm.expect(pm.response.code).to.eql(400); });"
+        ]}} ] }
+      ]
+    },
+
+    {
+      "name": "As User",
+      "auth": { "type": "basic", "basic": [
+        { "key": "username", "value": "{{userUser}}", "type": "string" },
+        { "key": "password", "value": "{{userPass}}", "type": "string" }
+      ]},
+      "item": [
+        { "name": "Me (role)", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('role is USER', function(){ var j = pm.response.json(); pm.expect(j.role).to.eql('USER'); });"
+        ]}} ] },
+
+        { "name": "History (user sees own)", "request": { "method": "GET", "url": "{{baseUrl}}/organizations/imports" }, "event": [ {"listen":"test","script":{"exec":[
+          "var arr = pm.response.json();",
+          "var users = [...new Set(arr.map(i=>i.username))];",
+          "pm.test('only one user', function(){ pm.expect(users.length).to.eql(1); });"
+        ]}} ] },
+
+        { "name": "Import success (multipart)", "request": { "method": "POST", "url": "{{baseUrl}}/organizations/import", "body": { "mode": "formdata", "formdata": [ { "key": "file", "type": "file", "src": "{{dataDir}}/import-success.json" } ] } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('202', function(){ pm.expect(pm.response.code).to.eql(202); });"
+        ]}} ] },
+
+        { "name": "Import fail (multipart)", "request": { "method": "POST", "url": "{{baseUrl}}/organizations/import", "body": { "mode": "formdata", "formdata": [ { "key": "file", "type": "file", "src": "{{dataDir}}/import-fail.json" } ] } }, "event": [ {"listen":"test","script":{"exec":[
+          "pm.test('400', function(){ pm.expect(pm.response.code).to.eql(400); });"
+        ]}} ] }
+      ]
+    }
+  ]
+}

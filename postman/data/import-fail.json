@@ -1,0 +1,25 @@
+[
+  {
+    "name": "Bulk OK 1",
+    "fullName": "Bulk Org 1",
+    "employeesCount": 10,
+    "annualTurnover": 1000,
+    "rating": 5.0,
+    "type": "COMMERCIAL",
+    "coordinates": { "x": 1, "y": 1.5 },
+    "officialAddress": { "street": "Main 1", "zipCode": "12345" },
+    "postalAddress": { "street": "Main 1", "zipCode": "12345" }
+  },
+  {
+    "name": "Bulk Bad",
+    "fullName": "Bulk Org Bad",
+    "employeesCount": 5,
+    "annualTurnover": 500,
+    "rating": 4.1,
+    "type": "COMMERCIAL",
+    "coordinates": { "x": 2, "y": -26 },
+    "officialAddress": { "street": "Main 2", "zipCode": "1234567890123456789012345678901" },
+    "postalAddress": { "street": "Main 2", "zipCode": "1234567890123456789012345678901" }
+  }
+]
+

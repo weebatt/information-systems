@@ -1,4 +1,4 @@
-package org.example.resource;
+package org.example.controller;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;

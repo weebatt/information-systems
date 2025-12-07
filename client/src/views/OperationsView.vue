@@ -3,6 +3,63 @@
     <h2>Special Operations</h2>
 
     <section class="card">
+      <h3>Auth</h3>
+      <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+        <input v-model="authUser" placeholder="Username" />
+        <input v-model="authPass" type="password" placeholder="Password" />
+        <button @click="saveAuth">Apply</button>
+        <button @click="clearAuth">Clear</button>
+        <button @click="quickAdmin">Admin</button>
+        <button @click="quickUser">User</button>
+        <span style="opacity:.8">Defaults: admin/admin or user/user (if server not configured).</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Bulk Import (JSON)</h3>
+      <div style="display:flex;gap:.5rem;align-items:center;">
+        <input type="file" accept="application/json,.json" @change="onFile" />
+        <button :disabled="!file" @click="doImport">Upload</button>
+        <span v-if="importMsg">{{ importMsg }}</span>
+      </div>
+      <div v-if="importErrors && Object.keys(importErrors).length" style="margin-top:.5rem;">
+        <strong>Import validation errors:</strong>
+        <table class="table" style="margin-top:.25rem;">
+          <thead><tr><th>Item #</th><th>Messages</th></tr></thead>
+          <tbody>
+            <tr v-for="(msgs, idx) in importErrors" :key="idx">
+              <td>{{ idx }}</td>
+              <td>{{ Array.isArray(msgs) ? msgs.join('; ') : msgs }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:.5rem;">
+        <button @click="loadHistory">Refresh History</button>
+      </div>
+      <div v-if="history && history.length" style="overflow:auto;max-height:240px;margin-top:.5rem;">
+        <table class="table">
+          <thead>
+            <tr><th>ID</th><th>User</th><th>Status</th><th>Created</th><th>Finished</th><th>Added</th><th>Error</th><th>Errors JSON</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="h in history" :key="h.id">
+              <td>{{ h.id }}</td>
+              <td>{{ h.username }}</td>
+              <td>{{ h.status }}</td>
+              <td>{{ h.createdAt }}</td>
+              <td>{{ h.finishedAt }}</td>
+              <td>{{ h.itemsAdded }}</td>
+              <td>{{ h.errorMessage }}</td>
+              <td style="max-width:280px;overflow:auto;white-space:pre;">{{ h.errorsJson }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:.9em;opacity:.8;">Note: set Basic auth via VITE_API_USER/VITE_API_PASS for dev, or window.API_BASE + browser basic prompt.</p>
+    </section>
+
+    <section class="card">
       <h3>Count postalAddress.zipCode less than</h3>
       <div style="display:flex;gap:.5rem;align-items:center;">
         <input v-model="zip" placeholder="Zip" />
@@ -81,10 +138,12 @@
 
 <script>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import api from '../services/api'
 
 export default {
   setup() {
+    const router = useRouter()
     const zip = ref('')
     const count = ref(null)
     const substr = ref('')
@@ -94,6 +153,12 @@ export default {
     const swapMsg = ref('')
     const addr1 = ref({ street: '', zipCode: '' })
     const addr2 = ref({ street: '', zipCode: '' })
+    const file = ref(null)
+    const importMsg = ref('')
+    const importErrors = ref({})
+    const history = ref([])
+    const authUser = ref('')
+    const authPass = ref('')
 
     const doCount = async () => { count.value = await api.countPostalZipLessThan(zip.value) }
     const doFind = async () => { found.value = await api.findFullNameContains(substr.value) }
@@ -117,7 +182,49 @@ export default {
       }
     }
 
-    return { zip, count, substr, found, ratings, avg, swapMsg, addr1, addr2, doCount, doFind, doRatings, doAvg, doSwap, doSwapWith }
+    const onFile = (e) => { file.value = e.target.files && e.target.files[0] }
+    const doImport = async () => {
+      importMsg.value = ''
+      importErrors.value = {}
+      try {
+        const job = await api.importOrganizations(file.value)
+        importMsg.value = `Import started (id=${job.id}, status=${job.status})`
+        importErrors.value = {}
+        await loadHistory()
+      } catch (e) {
+        importMsg.value = (e.response?.data?.error) || e.message || 'Import failed'
+        if (e.response?.data?.errors) importErrors.value = e.response.data.errors
+      }
+    }
+    const loadHistory = async () => { try { history.value = await api.listImports() } catch (e) { /* ignore */ } }
+
+    const saveAuth = async () => {
+      try {
+        const { setAuthBasic } = await import('../services/api.js')
+        setAuthBasic(authUser.value, authPass.value, true)
+        await loadHistory()
+        // Try navigate if admin
+        try {
+          const me = await api.getMe()
+          if (me && me.role === 'ADMIN') {
+            router.push('/admin')
+          }
+        } catch (_) { /* ignore */ }
+      } catch (e) { /* ignore */ }
+    }
+    const quickAdmin = async () => { authUser.value = 'admin'; authPass.value = 'admin'; await saveAuth() }
+    const quickUser = async () => { authUser.value = 'user'; authPass.value = 'user'; await saveAuth() }
+    const clearAuth = async () => {
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.removeItem('api_basic')
+        // remove header
+        const mod = await import('../services/api.js')
+        delete mod.default.defaults.headers.common['Authorization']
+        if (mod.notifyAuthChanged) mod.notifyAuthChanged()
+      } catch (e) { /* ignore */ }
+    }
+
+    return { zip, count, substr, found, ratings, avg, swapMsg, addr1, addr2, doCount, doFind, doRatings, doAvg, doSwap, doSwapWith, file, importMsg, importErrors, history, onFile, doImport, loadHistory, authUser, authPass, saveAuth, clearAuth, quickAdmin, quickUser }
   }
 }
 </script>

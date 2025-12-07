@@ -3,7 +3,7 @@ package org.example.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.example.model.Organization;
-import org.example.persistence.OrganizationRepository;
+import org.example.repository.OrganizationRepository;
 import org.example.model.Address;
 
 import java.util.List;
@@ -14,12 +14,44 @@ public class OrganizationService {
     OrganizationRepository repo;
 
 
-    public Organization create(Organization o) { return repo.save(o); }
+    public Organization create(Organization o) {
+        if (o.getName() != null && repo.existsByName(o.getName())) {
+            jakarta.ws.rs.core.Response r = jakarta.ws.rs.core.Response.status(jakarta.ws.rs.core.Response.Status.BAD_REQUEST)
+                    .type(jakarta.ws.rs.core.MediaType.APPLICATION_JSON)
+                    .entity(java.util.Map.of("name", "must be unique"))
+                    .build();
+            throw new jakarta.ws.rs.WebApplicationException(r);
+        }
+        return repo.save(o);
+    }
     public Organization get(Long id) { return repo.find(id); }
-    public Organization update(Organization o) { return repo.save(o); }
+    public Organization update(Organization o) {
+        if (o.getId() == null) {
+            jakarta.ws.rs.core.Response r = jakarta.ws.rs.core.Response.status(jakarta.ws.rs.core.Response.Status.BAD_REQUEST)
+                    .type(jakarta.ws.rs.core.MediaType.APPLICATION_JSON)
+                    .entity(java.util.Map.of("id", "required"))
+                    .build();
+            throw new jakarta.ws.rs.WebApplicationException(r);
+        }
+        if (o.getName() != null && repo.existsByNameExceptId(o.getName(), o.getId())) {
+            jakarta.ws.rs.core.Response r = jakarta.ws.rs.core.Response.status(jakarta.ws.rs.core.Response.Status.BAD_REQUEST)
+                    .type(jakarta.ws.rs.core.MediaType.APPLICATION_JSON)
+                    .entity(java.util.Map.of("name", "must be unique"))
+                    .build();
+            throw new jakarta.ws.rs.WebApplicationException(r);
+        }
+        return repo.save(o);
+    }
     public Organization updateExisting(Organization o) {
         if (o.getId() == null || repo.find(o.getId()) == null) {
             throw new jakarta.ws.rs.WebApplicationException("Not Found", 404);
+        }
+        if (o.getName() != null && repo.existsByNameExceptId(o.getName(), o.getId())) {
+            jakarta.ws.rs.core.Response r = jakarta.ws.rs.core.Response.status(jakarta.ws.rs.core.Response.Status.BAD_REQUEST)
+                    .type(jakarta.ws.rs.core.MediaType.APPLICATION_JSON)
+                    .entity(java.util.Map.of("name", "must be unique"))
+                    .build();
+            throw new jakarta.ws.rs.WebApplicationException(r);
         }
         return repo.save(o);
     }

@@ -1,19 +1,23 @@
 package org.example.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.DecimalMin;
 
-@Embeddable
+@Entity
+@Table(name = "coordinates")
 public class Coordinates {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
     @NotNull
-    @Column(name = "coord_x", nullable = false)
+    @Column(name = "x", nullable = false)
     private Integer x;
 
     @NotNull
     @DecimalMin(value = "-25.9999")
-    @Column(name = "coord_y", nullable = false)
+    @Column(name = "y", nullable = false)
     private Double y;
 
     public Coordinates() {}
@@ -23,6 +27,7 @@ public class Coordinates {
         this.y = y;
     }
 
+    public Long getId() { return id; }
     public Integer getX() { return x; }
     public void setX(Integer x) { this.x = x; }
     public Double getY() { return y; }

@@ -1,4 +1,4 @@
-package org.example.persistence;
+package org.example.repository;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Disposes;

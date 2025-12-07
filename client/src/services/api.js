@@ -13,11 +13,41 @@ if (API_USER && API_PASS) {
   api.defaults.headers.common['Authorization'] = `Basic ${token}`
 }
 
+// runtime basic auth (no rebuild): window.API_BASIC or localStorage
+function applyRuntimeAuth() {
+  const runtime = (typeof window !== 'undefined' && window.API_BASIC) || (typeof localStorage !== 'undefined' && localStorage.getItem('api_basic'))
+  if (runtime) {
+    api.defaults.headers.common['Authorization'] = `Basic ${runtime}`
+  }
+}
+applyRuntimeAuth()
+
+export function setAuthBasic(user, pass, persist = true) {
+  const token = btoa(`${user}:${pass}`)
+  api.defaults.headers.common['Authorization'] = `Basic ${token}`
+  if (persist && typeof localStorage !== 'undefined') localStorage.setItem('api_basic', token)
+  notifyAuthChanged()
+}
+
+export function notifyAuthChanged() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth-changed'))
+}
+
 // no UI auth; rely on server/public or env-provided basic auth
 
 const methods = {
   async getOrganizations(page = 0, size = 20) {
     const res = await api.get(`/organizations?page=${page}&size=${size}`)
+    return res.data
+  },
+  async importOrganizations(file) {
+    // Fallback: send JSON body instead of multipart for broader server compat
+    const text = await file.text()
+    const res = await api.post('/organizations/import', text, { headers: { 'Content-Type': 'application/json' } })
+    return res.data
+  },
+  async listImports() {
+    const res = await api.get('/organizations/imports')
     return res.data
   },
   async countPostalZipLessThan(zip) {
@@ -58,6 +88,10 @@ const methods = {
   async getOrganization(id) {
     const res = await api.get(`/organizations/${id}`)
     return res.data
+  },
+  async getMe() {
+    const res = await api.get('/auth/me')
+    return res.data // { authenticated, username, role }
   },
   subscribeEvents(onEvent) {
     try {

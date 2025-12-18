@@ -13,6 +13,7 @@ import java.security.Principal;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import org.example.config.Env;
 
 @Provider
 @Priority(Priorities.AUTHENTICATION)
@@ -39,7 +40,7 @@ public class BasicAuthFilter implements ContainerRequestFilter {
 
     private Map<String, String[]> loadUsers() {
         // USERS format: "user:pass:ROLE,user2:pass2:ROLE". Also accepts "user:pass" (defaults to USER role).
-        String users = System.getenv().getOrDefault("USERS", "admin:admin:ADMIN,user:user:USER");
+        String users = Env.getOrDefault("USERS", "admin:admin:ADMIN,user:user:USER");
         Map<String, String[]> map = new HashMap<>();
         for (String p : users.split(",")) {
             String[] parts = p.trim().split(":");

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "ACME-BASE",
+    "coordinates": { "x": 10, "y": 1.5 },
+    "officialAddress": { "street": "Main St", "zipCode": "10001" },
+    "annualTurnover": 1000,
+    "employeesCount": 10,
+    "rating": 1.0,
+    "fullName": "ACME Holdings",
+    "type": "COMMERCIAL",
+    "postalAddress": { "street": "PO Box", "zipCode": "10002" }
+  }
+]
+

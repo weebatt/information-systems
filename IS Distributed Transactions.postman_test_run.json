@@ -1,0 +1,394 @@
+{
+	"id": "eb370f95-3c0f-439e-b180-b0dbcc503ef1",
+	"name": "IS Distributed Transactions",
+	"timestamp": "2025-12-15T07:04:26.806Z",
+	"collection_id": "40224858-6c360298-c240-4e5c-b47c-e9666895f7a4",
+	"folder_id": 0,
+	"environment_id": "40224858-f6a72f9a-024a-408f-933f-7c55e31384ca",
+	"totalPass": 7,
+	"delay": 0,
+	"persist": true,
+	"status": "finished",
+	"startedAt": "2025-12-15T07:04:22.423Z",
+	"totalFail": 5,
+	"results": [
+		{
+			"id": "a3f8ec14-90c0-4fed-87d6-7fa49c6cd3ae",
+			"name": "Auth / Me",
+			"url": "http://localhost:8082/auth/me",
+			"time": 259,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"200 OK and authenticated": true
+			},
+			"testPassFailCounts": {
+				"200 OK and authenticated": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				259
+			],
+			"allTests": [
+				{
+					"200 OK and authenticated": true
+				}
+			]
+		},
+		{
+			"id": "3d62b442-37c2-4881-95fb-e6d15550c46f",
+			"name": "Import: Success (multipart form-data)",
+			"url": "http://localhost:8082/organizations/import",
+			"time": 2705,
+			"responseCode": {
+				"code": 500,
+				"name": "Internal Server Error"
+			},
+			"tests": {
+				"202 Accepted and SUCCESS job (multipart)": false
+			},
+			"testPassFailCounts": {
+				"202 Accepted and SUCCESS job (multipart)": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				2705
+			],
+			"allTests": [
+				{
+					"202 Accepted and SUCCESS job (multipart)": false
+				}
+			]
+		},
+		{
+			"id": "91da233a-d8d6-4b49-b1f3-ea55e8fddeae",
+			"name": "Baseline: Import History",
+			"url": "http://localhost:8082/organizations/imports",
+			"time": 114,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"200 OK and capture baseline": true
+			},
+			"testPassFailCounts": {
+				"200 OK and capture baseline": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				114
+			],
+			"allTests": [
+				{
+					"200 OK and capture baseline": true
+				}
+			]
+		},
+		{
+			"id": "d63f1777-5f4c-49cd-978c-fd9df81ec618",
+			"name": "Import: Success (JSON body)",
+			"url": "http://localhost:8082/organizations/import",
+			"time": 271,
+			"responseCode": {
+				"code": 202,
+				"name": "Accepted"
+			},
+			"tests": {
+				"202 Accepted and SUCCESS job": true
+			},
+			"testPassFailCounts": {
+				"202 Accepted and SUCCESS job": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				271
+			],
+			"allTests": [
+				{
+					"202 Accepted and SUCCESS job": true
+				}
+			]
+		},
+		{
+			"id": "1c939f57-71ba-4473-8bdc-936228edfbbc",
+			"name": "Assert Imported File Roundtrip",
+			"url": "http://localhost:8082/organizations/imports/123/file",
+			"time": 16,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"200 and file equals original JSON": true
+			},
+			"testPassFailCounts": {
+				"200 and file equals original JSON": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				16
+			],
+			"allTests": [
+				{
+					"200 and file equals original JSON": true
+				}
+			]
+		},
+		{
+			"id": "0c40fd67-800b-4e06-9ea8-ed61133d5788",
+			"name": "Import: Runtime fail after storage (X-Debug)",
+			"url": "http://localhost:8082/organizations/import",
+			"time": 14,
+			"responseCode": {
+				"code": 500,
+				"name": "Internal Server Error"
+			},
+			"tests": {
+				"500 on debug runtime failure": true
+			},
+			"testPassFailCounts": {
+				"500 on debug runtime failure": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				14
+			],
+			"allTests": [
+				{
+					"500 on debug runtime failure": true
+				}
+			]
+		},
+		{
+			"id": "b0a193d5-6c34-4ecf-96b4-d638c9bf8498",
+			"name": "Assert: No job committed after runtime failure",
+			"url": "http://localhost:8082/organizations/imports",
+			"time": 13,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"History count unchanged after failure": true
+			},
+			"testPassFailCounts": {
+				"History count unchanged after failure": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				13
+			],
+			"allTests": [
+				{
+					"History count unchanged after failure": true
+				}
+			]
+		},
+		{
+			"id": "de019509-aca6-484c-88c0-d7ad991fc2b6",
+			"name": "Import: Storage failure (stop MinIO first)",
+			"url": "http://localhost:8082/organizations/import",
+			"time": 13,
+			"responseCode": {
+				"code": 202,
+				"name": "Accepted"
+			},
+			"tests": {
+				"Expect 400 Storage error when MinIO is down": false
+			},
+			"testPassFailCounts": {
+				"Expect 400 Storage error when MinIO is down": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				13
+			],
+			"allTests": [
+				{
+					"Expect 400 Storage error when MinIO is down": false
+				}
+			]
+		},
+		{
+			"id": "37f6d6d7-236d-454c-b130-a649a8e564de",
+			"name": "Assert: Last job FAILED and no fileKey",
+			"url": "http://localhost:8082/organizations/imports",
+			"time": 168,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Last job is FAILED w/o fileKey": false
+			},
+			"testPassFailCounts": {
+				"Last job is FAILED w/o fileKey": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				168
+			],
+			"allTests": [
+				{
+					"Last job is FAILED w/o fileKey": false
+				}
+			]
+		},
+		{
+			"id": "e8c18803-6abc-4d8b-9691-704b893d3675",
+			"name": "Import: DB failure (stop Postgres first)",
+			"url": "http://localhost:8082/organizations/import",
+			"time": 35,
+			"responseCode": {
+				"code": 202,
+				"name": "Accepted"
+			},
+			"tests": {
+				"Expect 500 when DB is down": false
+			},
+			"testPassFailCounts": {
+				"Expect 500 when DB is down": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				35
+			],
+			"allTests": [
+				{
+					"Expect 500 when DB is down": false
+				}
+			]
+		},
+		{
+			"id": "43cb3134-0e8c-4cae-ba2a-b7f2ad3a1e44",
+			"name": "Assert: No new job after DB failure",
+			"url": "http://localhost:8082/organizations/imports",
+			"time": 50,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"History count unchanged after DB failure": false
+			},
+			"testPassFailCounts": {
+				"History count unchanged after DB failure": {
+					"pass": 0,
+					"fail": 1
+				}
+			},
+			"times": [
+				50
+			],
+			"allTests": [
+				{
+					"History count unchanged after DB failure": false
+				}
+			]
+		},
+		{
+			"id": "a28661c9-eb9f-493b-be2d-c7ab6a2636a7",
+			"name": "Parallel Imports (N={{concurrency}})",
+			"url": "http://localhost:8082/auth/me",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Run N parallel imports and verify all SUCCESS": true
+			},
+			"testPassFailCounts": {
+				"Run N parallel imports and verify all SUCCESS": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"Run N parallel imports and verify all SUCCESS": true
+				}
+			]
+		}
+	],
+	"count": 1,
+	"totalTime": 3663,
+	"collection": {
+		"requests": [
+			{
+				"id": "a3f8ec14-90c0-4fed-87d6-7fa49c6cd3ae",
+				"method": "GET"
+			},
+			{
+				"id": "3d62b442-37c2-4881-95fb-e6d15550c46f",
+				"method": "POST"
+			},
+			{
+				"id": "91da233a-d8d6-4b49-b1f3-ea55e8fddeae",
+				"method": "GET"
+			},
+			{
+				"id": "d63f1777-5f4c-49cd-978c-fd9df81ec618",
+				"method": "POST"
+			},
+			{
+				"id": "1c939f57-71ba-4473-8bdc-936228edfbbc",
+				"method": "GET"
+			},
+			{
+				"id": "0c40fd67-800b-4e06-9ea8-ed61133d5788",
+				"method": "POST"
+			},
+			{
+				"id": "b0a193d5-6c34-4ecf-96b4-d638c9bf8498",
+				"method": "GET"
+			},
+			{
+				"id": "de019509-aca6-484c-88c0-d7ad991fc2b6",
+				"method": "POST"
+			},
+			{
+				"id": "37f6d6d7-236d-454c-b130-a649a8e564de",
+				"method": "GET"
+			},
+			{
+				"id": "e8c18803-6abc-4d8b-9691-704b893d3675",
+				"method": "POST"
+			},
+			{
+				"id": "43cb3134-0e8c-4cae-ba2a-b7f2ad3a1e44",
+				"method": "GET"
+			},
+			{
+				"id": "a28661c9-eb9f-493b-be2d-c7ab6a2636a7",
+				"method": "GET"
+			}
+		]
+	}
+}

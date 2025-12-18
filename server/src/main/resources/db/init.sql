@@ -73,6 +73,11 @@ CREATE TABLE IF NOT EXISTS import_jobs (
 
 -- Store structured per-item errors for failed imports
 ALTER TABLE import_jobs ADD COLUMN IF NOT EXISTS errors_json TEXT;
+-- File storage columns for imported file metadata
+ALTER TABLE import_jobs ADD COLUMN IF NOT EXISTS file_bucket TEXT;
+ALTER TABLE import_jobs ADD COLUMN IF NOT EXISTS file_key TEXT;
+ALTER TABLE import_jobs ADD COLUMN IF NOT EXISTS file_name TEXT;
+ALTER TABLE import_jobs ADD COLUMN IF NOT EXISTS file_size BIGINT;
 
 CREATE OR REPLACE FUNCTION swap_addresses_top2()
 RETURNS VOID AS $$

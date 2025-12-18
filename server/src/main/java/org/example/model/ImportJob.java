@@ -1,9 +1,18 @@
 package org.example.model;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Cacheable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import java.util.Date;
 
 @Entity
+@Cacheable(true)
 @Table(name = "import_jobs")
 public class ImportJob {
     @Id
@@ -32,6 +41,19 @@ public class ImportJob {
     @Column(name = "errors_json")
     private String errorsJson;
 
+    // Stored file info in S3-compatible storage
+    @Column(name = "file_bucket")
+    private String fileBucket;
+
+    @Column(name = "file_key")
+    private String fileKey;
+
+    @Column(name = "file_name")
+    private String fileName;
+
+    @Column(name = "file_size")
+    private Long fileSize;
+
     public Long getId() { return id; }
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
@@ -47,4 +69,13 @@ public class ImportJob {
     public void setErrorMessage(String errorMessage) { this.errorMessage = errorMessage; }
     public String getErrorsJson() { return errorsJson; }
     public void setErrorsJson(String errorsJson) { this.errorsJson = errorsJson; }
+
+    public String getFileBucket() { return fileBucket; }
+    public void setFileBucket(String fileBucket) { this.fileBucket = fileBucket; }
+    public String getFileKey() { return fileKey; }
+    public void setFileKey(String fileKey) { this.fileKey = fileKey; }
+    public String getFileName() { return fileName; }
+    public void setFileName(String fileName) { this.fileName = fileName; }
+    public Long getFileSize() { return fileSize; }
+    public void setFileSize(Long fileSize) { this.fileSize = fileSize; }
 }

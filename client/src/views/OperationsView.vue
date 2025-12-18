@@ -8,7 +8,6 @@
         <input v-model="authUser" placeholder="Username" />
         <input v-model="authPass" type="password" placeholder="Password" />
         <button @click="saveAuth">Apply</button>
-        <button @click="clearAuth">Clear</button>
         <button @click="quickAdmin">Admin</button>
         <button @click="quickUser">User</button>
         <span style="opacity:.8">Defaults: admin/admin or user/user (if server not configured).</span>
@@ -40,7 +39,7 @@
       <div v-if="history && history.length" style="overflow:auto;max-height:240px;margin-top:.5rem;">
         <table class="table">
           <thead>
-            <tr><th>ID</th><th>User</th><th>Status</th><th>Created</th><th>Finished</th><th>Added</th><th>Error</th><th>Errors JSON</th></tr>
+            <tr><th>ID</th><th>User</th><th>Status</th><th>Created</th><th>Finished</th><th>Added</th><th>Error</th><th>Errors JSON</th><th>File</th></tr>
           </thead>
           <tbody>
             <tr v-for="h in history" :key="h.id">
@@ -52,11 +51,14 @@
               <td>{{ h.itemsAdded }}</td>
               <td>{{ h.errorMessage }}</td>
               <td style="max-width:280px;overflow:auto;white-space:pre;">{{ h.errorsJson }}</td>
+              <td>
+                <button :disabled="!h.fileKey" @click="downloadFile(h)">Download</button>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p style="font-size:.9em;opacity:.8;">Note: set Basic auth via VITE_API_USER/VITE_API_PASS for dev, or window.API_BASE + browser basic prompt.</p>
+      
     </section>
 
     <section class="card">
@@ -197,6 +199,21 @@ export default {
       }
     }
     const loadHistory = async () => { try { history.value = await api.listImports() } catch (e) { /* ignore */ } }
+    const downloadFile = async (h) => {
+      try {
+        const { blob, filename } = await api.downloadImportFile(h.id)
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = filename
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        URL.revokeObjectURL(url)
+      } catch (e) {
+        alert((e.response?.data?.error) || e.message || 'Download failed')
+      }
+    }
 
     const saveAuth = async () => {
       try {
@@ -214,17 +231,8 @@ export default {
     }
     const quickAdmin = async () => { authUser.value = 'admin'; authPass.value = 'admin'; await saveAuth() }
     const quickUser = async () => { authUser.value = 'user'; authPass.value = 'user'; await saveAuth() }
-    const clearAuth = async () => {
-      try {
-        if (typeof localStorage !== 'undefined') localStorage.removeItem('api_basic')
-        // remove header
-        const mod = await import('../services/api.js')
-        delete mod.default.defaults.headers.common['Authorization']
-        if (mod.notifyAuthChanged) mod.notifyAuthChanged()
-      } catch (e) { /* ignore */ }
-    }
 
-    return { zip, count, substr, found, ratings, avg, swapMsg, addr1, addr2, doCount, doFind, doRatings, doAvg, doSwap, doSwapWith, file, importMsg, importErrors, history, onFile, doImport, loadHistory, authUser, authPass, saveAuth, clearAuth, quickAdmin, quickUser }
+    return { zip, count, substr, found, ratings, avg, swapMsg, addr1, addr2, doCount, doFind, doRatings, doAvg, doSwap, doSwapWith, file, importMsg, importErrors, history, onFile, doImport, loadHistory, downloadFile, authUser, authPass, saveAuth, quickAdmin, quickUser }
   }
 }
 </script>

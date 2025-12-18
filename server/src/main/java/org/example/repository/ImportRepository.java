@@ -3,38 +3,39 @@ package org.example.repository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import org.example.data.ImportDataRepository;
 import org.example.model.ImportJob;
 import java.util.List;
 
 @ApplicationScoped
-public class ImportRepository {
+public class ImportRepository implements ImportDataRepository {
     @Inject
     EntityManager em;
 
     public ImportJob save(ImportJob job) {
-        try {
-            em.getTransaction().begin();
-            if (job.getId() == null) em.persist(job); else job = em.merge(job);
-            em.getTransaction().commit();
-            em.clear();
-            return job;
-        } catch (RuntimeException ex) {
-            if (em.getTransaction().isActive()) em.getTransaction().rollback();
-            throw ex;
-        }
+        if (job.getId() == null) em.persist(job); else job = em.merge(job);
+        return job;
     }
 
-    public ImportJob find(Long id) { em.clear(); return em.find(ImportJob.class, id); }
+    public ImportJob findById(Long id) { em.clear(); return em.find(ImportJob.class, id); }
 
     public List<ImportJob> listAll() {
         em.clear();
-        return em.createQuery("from ImportJob order by createdAt desc", ImportJob.class).getResultList();
+        var cb = em.getCriteriaBuilder();
+        var cq = cb.createQuery(ImportJob.class);
+        var root = cq.from(ImportJob.class);
+        cq.select(root).orderBy(cb.desc(root.get("createdAt")));
+        return em.createQuery(cq).getResultList();
     }
 
     public List<ImportJob> listByUser(String username) {
         em.clear();
-        return em.createQuery("from ImportJob where username = :u order by createdAt desc", ImportJob.class)
-                .setParameter("u", username)
-                .getResultList();
+        var cb = em.getCriteriaBuilder();
+        var cq = cb.createQuery(ImportJob.class);
+        var root = cq.from(ImportJob.class);
+        cq.select(root)
+                .where(cb.equal(root.get("username"), username))
+                .orderBy(cb.desc(root.get("createdAt")));
+        return em.createQuery(cq).getResultList();
     }
 }

@@ -1,25 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
-  <persistence-unit name="is1" transaction-type="RESOURCE_LOCAL">
-  <class>org.example.model.Organization</class>
-  <class>org.example.model.Address</class>
-  <class>org.example.model.Coordinates</class>
-  <class>org.example.model.ImportJob</class>
+  <persistence-unit name="is" transaction-type="RESOURCE_LOCAL">
+    <class>org.example.model.Organization</class>
+    <class>org.example.model.Address</class>
+    <class>org.example.model.Coordinates</class>
+    <class>org.example.model.ImportJob</class>
     <properties>
-        <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/studs"/>
-        <property name="jakarta.persistence.jdbc.user" value="s408116"/>
-        <property name="jakarta.persistence.jdbc.password" value="FFr6NqwUWs7UyPFs"/>
-        <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
-
-<!--        <property name="jakarta.persistence.jdbc.url" value="jdbc:postgresql://localhost:5432/studs"/>-->
-<!--        <property name="jakarta.persistence.jdbc.user" value="studs"/>-->
-<!--        <property name="jakarta.persistence.jdbc.password" value="studs"/>-->
-<!--        <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>-->
-
-        <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
-        <property name="hibernate.hbm2ddl.auto" value="update"/>
-        <property name="hibernate.show_sql" value="true"/>
-        <property name="hibernate.format_sql" value="true"/>
+      <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
+      <!-- Enable second-level cache with Ehcache (via JCache) -->
+      <property name="hibernate.cache.use_second_level_cache" value="true"/>
+      <property name="hibernate.cache.use_query_cache" value="true"/>
+      <property name="hibernate.cache.region.factory_class" value="org.hibernate.cache.jcache.JCacheRegionFactory"/>
+      <property name="hibernate.javax.cache.provider" value="org.ehcache.jsr107.EhcacheCachingProvider"/>
+      <!-- Point to Ehcache JSR-107 config file on classpath -->
+      <!-- Use classpath default lookup; the file is at /ehcache.xml in the JAR -->
+      <property name="hibernate.javax.cache.uri" value="ehcache.xml"/>
+      <!-- Optional: Enable Hibernate statistics so we can log L2 hits/misses -->
+      <property name="hibernate.generate_statistics" value="true"/>
     </properties>
   </persistence-unit>
 </persistence>

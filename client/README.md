@@ -18,9 +18,15 @@ npm run dev
 ```
 
 
-The app expects the backend at `http://localhost:8080` by default. To change, set `VITE_API_BASE` environment variable (e.g. `VITE_API_BASE=http://localhost:8080 npm run dev`).
+The app expects the backend at `http://localhost:8080` by default. You can change it via `.env` (Vite loads it automatically):
 
-Optional environment variables for development convenience:
+```
+cp .env.example .env
+```
+
+Then edit `VITE_API_BASE`, `VITE_API_USER`, `VITE_API_PASS` as needed.
+
+Optional environment variables for development convenience (.env or shell):
 
 - `VITE_API_USER` and `VITE_API_PASS` — if set, the client will attach a Basic Authorization header to requests.
 - `VITE_API_BASE` — base URL for API, also used by Vite proxy.

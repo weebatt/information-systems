@@ -4,22 +4,30 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.spi.CDI;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import jakarta.ws.rs.*;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.example.model.Organization;
 import org.example.model.Address;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.SecurityContext;
 import org.example.service.OrganizationService;
 import org.example.sse.EventBroadcaster;
-import org.example.model.ImportJob;
-import org.example.repository.ImportRepository;
-import org.example.service.ImportService;
-import org.jboss.resteasy.plugins.providers.multipart.InputPart;
-import org.jboss.resteasy.plugins.providers.multipart.MultipartFormDataInput;
+// removed unused imports related to multipart/upload and import service
 
 import java.io.InputStream;
 import java.security.Principal;
@@ -29,7 +37,6 @@ import java.util.Map;
 @Path("/organizations")
 @ApplicationScoped
 @Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
 public class OrganizationResource {
     @Context
     Sse sse;
@@ -152,7 +159,7 @@ public class OrganizationResource {
     @GET
     @Path("/events")
     @Produces(MediaType.SERVER_SENT_EVENTS)
-    public void register(@Context SseEventSink sink, @Context jakarta.ws.rs.core.HttpHeaders headers) {
+    public void register(@Context SseEventSink sink, @Context HttpHeaders headers) {
         try {
 
             sink.send(sse.newEventBuilder().name("init").data(String.class, "connected")
@@ -161,33 +168,5 @@ public class OrganizationResource {
             EventBroadcaster broadcaster = CDI.current().select(EventBroadcaster.class).get();
             broadcaster.register(sink);
         } catch (Exception ignored) {}
-    }
-
-    // --- Import endpoints colocated to ensure availability in all deployments ---
-    private String currentUserOr401(SecurityContext sc) {
-        Principal p = sc != null ? sc.getUserPrincipal() : null;
-        if (p == null) throw new WebApplicationException(Response.status(Response.Status.UNAUTHORIZED).build());
-        return p.getName();
-    }
-    private boolean isAdmin(SecurityContext sc) { return sc != null && sc.isUserInRole("ADMIN"); }
-
-    @POST
-    @Path("/import")
-    @Consumes(MediaType.APPLICATION_JSON)
-    public Response importJsonBody(java.io.InputStream jsonStream, @Context SecurityContext securityContext) {
-        String user = currentUserOr401(securityContext);
-        if (jsonStream == null) throw new WebApplicationException("body is required", 400);
-        ImportService svc = CDI.current().select(ImportService.class).get();
-        ImportJob job = svc.importOrganizations(jsonStream, user);
-        return Response.status(Response.Status.ACCEPTED).entity(job).build();
-    }
-
-    @GET
-    @Path("/imports")
-    public List<ImportJob> history(@Context SecurityContext securityContext) {
-        String user = currentUserOr401(securityContext);
-        ImportRepository repo = CDI.current().select(ImportRepository.class).get();
-        if (isAdmin(securityContext)) return repo.listAll();
-        return repo.listByUser(user);
     }
 }

@@ -1,3 +1,9 @@
 .idea
 /script/deploy_commands.txt
 /client/dist/
+.env
+.env.local
+server/.env
+client/.env
+/build/
+/.gradle/

@@ -1,0 +1,23 @@
+FROM eclipse-temurin:21-jdk AS builder
+WORKDIR /src
+COPY . .
+RUN chmod +x ./gradlew && ./gradlew --no-daemon clean shadowJar
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=builder /src/build/libs/server-standalone*.jar /app/app.jar
+
+ENV PORT=8080 \
+    DB_HOST=pg \
+    DB_PORT=5432 \
+    DB_NAME=studs \
+    DB_USER=studs \
+    DB_PASS=studs \
+    MINIO_ENDPOINT=http://minio:9000 \
+    MINIO_ACCESS_KEY=minioadmin \
+    MINIO_SECRET_KEY=minioadmin \
+    MINIO_BUCKET=imports \
+    MINIO_SECURE=false
+
+EXPOSE 8080
+ENTRYPOINT ["sh","-c","java -DPORT=$PORT -jar /app/app.jar"]

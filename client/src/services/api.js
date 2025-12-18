@@ -1,14 +1,20 @@
 import axios from 'axios'
 
 const runtimeBase = typeof window !== 'undefined' && window.API_BASE
-const BASE = (import.meta.env && import.meta.env.VITE_API_BASE) || runtimeBase || (import.meta.env && import.meta.env.DEV ? '' : '/~s408116/api')
+// In production, default to same-origin ('') unless overridden at runtime via window.API_BASE
+// In dev, allow VITE_API_BASE to proxy to backend.
+const BASE = (
+  runtimeBase ||
+  ((import.meta?.env && !import.meta.env.PROD) ? import.meta.env.VITE_API_BASE : '')
+)
 
 const api = axios.create({ baseURL: BASE })
 
 // attach basic auth header from env for dev convenience
-const API_USER = import.meta.env.VITE_API_USER
-const API_PASS = import.meta.env.VITE_API_PASS
-if (API_USER && API_PASS) {
+const DEV = !!(import.meta?.env && !import.meta.env.PROD)
+const API_USER = DEV ? import.meta.env.VITE_API_USER : undefined
+const API_PASS = DEV ? import.meta.env.VITE_API_PASS : undefined
+if (DEV && API_USER && API_PASS) {
   const token = btoa(`${API_USER}:${API_PASS}`)
   api.defaults.headers.common['Authorization'] = `Basic ${token}`
 }
@@ -18,6 +24,8 @@ function applyRuntimeAuth() {
   const runtime = (typeof window !== 'undefined' && window.API_BASIC) || (typeof localStorage !== 'undefined' && localStorage.getItem('api_basic'))
   if (runtime) {
     api.defaults.headers.common['Authorization'] = `Basic ${runtime}`
+  } else {
+    delete api.defaults.headers.common['Authorization']
   }
 }
 applyRuntimeAuth()
@@ -49,6 +57,17 @@ const methods = {
   async listImports() {
     const res = await api.get('/organizations/imports')
     return res.data
+  },
+  async downloadImportFile(id) {
+    const res = await api.get(`/organizations/imports/${id}/file`, { responseType: 'blob' })
+    // Try to extract filename from Content-Disposition
+    let filename = `import-${id}.json`
+    const cd = res.headers && (res.headers['content-disposition'] || res.headers['Content-Disposition'])
+    if (cd && cd.includes('filename=')) {
+      const m = cd.match(/filename="?([^";]+)"?/)
+      if (m && m[1]) filename = m[1]
+    }
+    return { blob: res.data, filename }
   },
   async countPostalZipLessThan(zip) {
     const res = await api.get(`/organizations/countPostalLessThan?zip=${encodeURIComponent(zip)}`)

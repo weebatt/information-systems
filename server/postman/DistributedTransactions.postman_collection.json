@@ -1,0 +1,252 @@
+{
+  "info": {
+    "name": "IS Distributed Transactions",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Compute Basic auth headers from env",
+          "function btoaUtf8(str){return Buffer.from(str, 'utf8').toString('base64');}",
+          "if (!pm.environment.get('authHeader')) { pm.environment.set('authHeader', 'Basic ' + btoaUtf8(pm.environment.get('user') + ':' + pm.environment.get('pass'))); }",
+          "if (!pm.environment.get('adminAuthHeader')) { pm.environment.set('adminAuthHeader', 'Basic ' + btoaUtf8(pm.environment.get('adminUser') + ':' + pm.environment.get('adminPass'))); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth / Me",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "{{authHeader}}"} ],
+        "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth","me"] }
+      },
+      "response": [],
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK and authenticated', function() {",
+          "  pm.response.to.have.status(200);",
+          "  const j = pm.response.json();",
+          "  pm.expect(j.authenticated).to.be.true;",
+          "  pm.expect(j.username).to.eql(pm.environment.get('user'));",
+          "});"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+
+    {
+      "name": "Baseline: Import History",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "{{authHeader}}"} ],
+        "url": { "raw": "{{baseUrl}}/organizations/imports", "host": ["{{baseUrl}}"], "path": ["organizations","imports"] }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('200 OK and capture baseline', function(){",
+          "  pm.response.to.have.status(200);",
+          "  const arr = pm.response.json() || [];",
+          "  pm.environment.set('baselineCount', String(arr.length));",
+          "  const lastId = arr.length ? arr[0].id : '';",
+          "  pm.environment.set('lastJobId', lastId || '');",
+          "});"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+    {
+      "name": "Import: Success (JSON body)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "{{authHeader}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": { "raw": "{{baseUrl}}/organizations/import", "host": ["{{baseUrl}}"], "path": ["organizations","import"] },
+        "body": { "mode": "raw", "raw": "{{importJson}}" }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('202 Accepted and SUCCESS job', function(){",
+          "  pm.response.to.have.status(202);",
+          "  const j = pm.response.json();",
+          "  pm.expect(j.status).to.eql('SUCCESS');",
+          "  pm.environment.set('lastJobId', String(j.id));",
+          "});"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+
+    {
+      "name": "Import: Runtime fail after storage (X-Debug)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "{{authHeader}}"},
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "X-Debug-Fail-After-Storage", "value": "true"}
+        ],
+        "url": { "raw": "{{baseUrl}}/organizations/import", "host": ["{{baseUrl}}"], "path": ["organizations","import"] },
+        "body": { "mode": "raw", "raw": "{{importJson}}" }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('500 on debug runtime failure', function(){ pm.response.to.have.status(500); });"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+    {
+      "name": "Assert: No job committed after runtime failure",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "{{authHeader}}"} ],
+        "url": { "raw": "{{baseUrl}}/organizations/imports", "host": ["{{baseUrl}}"], "path": ["organizations","imports"] }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('History count unchanged after failure', function(){",
+          "  pm.response.to.have.status(200);",
+          "  const arr = pm.response.json() || [];",
+          "  // Since roundtrip test removed, use baselineCount",
+          "  const afterSuccess = Number(pm.environment.get('baselineCount')||'0') + 1;",
+          "  pm.expect(arr.length).to.eql(afterSuccess);",
+          "});"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+    {
+      "name": "Import: Storage failure (stop MinIO first)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "{{authHeader}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": { "raw": "{{baseUrl}}/organizations/import", "host": ["{{baseUrl}}"], "path": ["organizations","import"] },
+        "body": { "mode": "raw", "raw": "{{importJson}}" }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('Expect 400 Storage error when MinIO is down', function(){",
+          "  pm.response.to.have.status(400);",
+          "  const j = pm.response.json();",
+          "  pm.expect(j.error).to.eql('Storage error');",
+          "});"
+        ], "type": "text/javascript" } }
+      ],
+      "protocolProfileBehavior": { "disableBodyPruning": true }
+    },
+
+    {
+      "name": "Assert: Last job FAILED and no fileKey",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "{{authHeader}}"} ],
+        "url": { "raw": "{{baseUrl}}/organizations/imports", "host": ["{{baseUrl}}"], "path": ["organizations","imports"] }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('Last job is FAILED w/o fileKey', function(){",
+          "  pm.response.to.have.status(200);",
+          "  const arr = pm.response.json() || [];",
+          "  pm.expect(arr.length).to.be.greaterThan(0);",
+          "  const last = arr[0];",
+          "  pm.expect(last.status).to.eql('FAILED');",
+          "  pm.expect(last.fileKey === null || last.fileKey === undefined).to.be.true;",
+          "});"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+    {
+      "name": "Import: DB failure (stop Postgres first)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "{{authHeader}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": { "raw": "{{baseUrl}}/organizations/import", "host": ["{{baseUrl}}"], "path": ["organizations","import"] },
+        "body": { "mode": "raw", "raw": "{{importJson}}" }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('Expect 500 when DB is down', function(){ pm.response.to.have.status(500); });"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+    {
+      "name": "Assert: No new job after DB failure",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "{{authHeader}}"} ],
+        "url": { "raw": "{{baseUrl}}/organizations/imports", "host": ["{{baseUrl}}"], "path": ["organizations","imports"] }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('History count unchanged after DB failure', function(){",
+          "  pm.response.to.have.status(200);",
+          "  const arr = pm.response.json() || [];",
+          "  // After one successful JSON import we expect baseline+1 entries",
+          "  const expected = Number(pm.environment.get('baselineCount')||'0') + 1;",
+          "  pm.expect(arr.length).to.eql(expected);",
+          "});"
+        ], "type": "text/javascript" } }
+      ]
+    },
+
+    {
+      "name": "Parallel Imports (N={{concurrency}})",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "{{authHeader}}"} ],
+        "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth","me"] }
+      },
+      "event": [
+        { "listen": "test", "script": { "exec": [
+          "pm.test('Run N parallel imports and verify all SUCCESS', function(done){",
+          "  const N = parseInt(pm.environment.get('concurrency')||'1', 10);",
+          "  const baseUrl = pm.environment.get('baseUrl');",
+          "  const auth = pm.environment.get('authHeader');",
+          "  const base = JSON.parse(pm.environment.get('importJson'));",
+          "  const bodies = [];",
+          "  for (let i=0;i<N;i++){",
+          "    const suffix = '-' + Date.now() + '-' + i + '-' + Math.floor(Math.random()*10000);",
+          "    const arr = base.map(o => ({...o, name: (o.name||'ORG')+suffix, fullName: (o.fullName||'FULL')+suffix}));",
+          "    bodies.push(JSON.stringify(arr));",
+          "  }",
+          "  let ok=0, failed=0;",
+          "  const reqs = bodies.map(b => new Promise((resolve) => {",
+          "    pm.sendRequest({url: baseUrl + '/organizations/import', method: 'POST', header: { Authorization: auth, 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: b }}, function(err, res){",
+          "      if (!err && res && res.code===202 && res.json && res.json().status==='SUCCESS') ok++; else failed++;",
+          "      resolve();",
+          "    });",
+          "  }));",
+          "  Promise.all(reqs).then(function(){",
+          "    try { pm.expect(ok).to.eql(N); pm.expect(failed).to.eql(0); } finally {",
+          "      // Optionally, verify that recent N jobs are SUCCESS",
+          "      pm.sendRequest({ url: baseUrl + '/organizations/imports', method: 'GET', header: { Authorization: auth } }, function(_, r){",
+          "        try {",
+          "          const arr = (r && r.json && r.json()) ? r.json() : [];",
+          "          const lastN = arr.slice(0, N);",
+          "          pm.expect(lastN.length).to.be.at.least(N);",
+          "          lastN.forEach(j => pm.expect(j.status).to.eql('SUCCESS'));",
+          "        } finally { done(); }",
+          "      });",
+          "    }",
+          "  });",
+          "});"
+        ], "type": "text/javascript" } }
+      ]
+    }
+  ]
+}
